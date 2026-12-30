@@ -12,17 +12,21 @@ import {
 
 interface AnnotationsPanelProps {
   dataset: DatasetState;
+  currentUserName?: string;
+  canDeleteAnyAnnotation?: boolean;
   onAddAnnotation: (ann: AnnotationRecord) => void;
   onDeleteAnnotation: (id: string) => void;
 }
 
 export function AnnotationsPanel({
   dataset,
+  currentUserName = 'Researcher',
+  canDeleteAnyAnnotation = true,
   onAddAnnotation,
   onDeleteAnnotation,
 }: AnnotationsPanelProps) {
   const [locationId, setLocationId] = useState(dataset.locations[0]?.location_id ?? '');
-  const [author, setAuthor] = useState('Researcher');
+  const [author, setAuthor] = useState(currentUserName);
   const [status, setStatus] = useState<AnnotationStatus>('review');
   const [comment, setComment] = useState('');
 
@@ -145,6 +149,12 @@ export function AnnotationsPanel({
                       <button
                         type="button"
                         className="btn btn-sm btn-ghost"
+                        disabled={!canDeleteAnyAnnotation && ann.author !== currentUserName}
+                        title={
+                          canDeleteAnyAnnotation || ann.author === currentUserName
+                            ? 'Delete research note'
+                            : 'Admin role required to delete notes by other researchers'
+                        }
                         onClick={() => onDeleteAnnotation(ann.annotation_id)}
                       >
                         <Trash2 size={13} />

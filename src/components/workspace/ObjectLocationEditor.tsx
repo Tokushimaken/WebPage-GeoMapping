@@ -14,6 +14,7 @@ import { MapCanvas } from '../map/MapCanvas';
 
 interface ObjectLocationEditorProps {
   dataset: DatasetState;
+  canDelete?: boolean;
   onSaveObject: (obj: ObjectRecord) => void;
   onDeleteObject: (objectId: string) => void;
   onSaveLocation: (loc: LocationRecord) => void;
@@ -62,6 +63,7 @@ function emptyLocation(objectId: string, nextSeq: number, nextIdx: number): Loca
 
 export function ObjectLocationEditor({
   dataset,
+  canDelete = true,
   onSaveObject,
   onDeleteObject,
   onSaveLocation,
@@ -429,6 +431,8 @@ export function ObjectLocationEditor({
                           <button
                             type="button"
                             className="btn btn-sm btn-ghost"
+                            disabled={!canDelete}
+                            title={canDelete ? `Delete ${loc.location_id}` : 'Admin role required to delete'}
                             onClick={() => onDeleteLocation(loc.location_id)}
                             aria-label={`Delete ${loc.location_id}`}
                           >
@@ -681,6 +685,8 @@ export function ObjectLocationEditor({
                           <button
                             type="button"
                             className="btn btn-sm btn-ghost"
+                            disabled={!canDelete}
+                            title={canDelete ? `Delete ${o.object_id}` : 'Admin role required to delete'}
                             onClick={() => onDeleteObject(o.object_id)}
                             aria-label={`Delete ${o.object_id}`}
                           >

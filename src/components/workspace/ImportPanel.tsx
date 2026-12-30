@@ -15,6 +15,7 @@ import {
 import type { ImportPreviewResult, LocationRecord, ObjectRecord } from '../../types/models';
 
 interface ImportPanelProps {
+  canReplace?: boolean;
   onApplyImport: (
     objects: ObjectRecord[],
     locations: LocationRecord[],
@@ -22,7 +23,7 @@ interface ImportPanelProps {
   ) => void;
 }
 
-export function ImportPanel({ onApplyImport }: ImportPanelProps) {
+export function ImportPanel({ canReplace = true, onApplyImport }: ImportPanelProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [sheetUrl, setSheetUrl] = useState('');
@@ -188,12 +189,14 @@ export function ImportPanel({ onApplyImport }: ImportPanelProps) {
               <button
                 type="button"
                 className="btn btn-sm btn-primary"
+                disabled={!canReplace}
+                title={canReplace ? 'Replace entire dataset' : 'Admin role required to replace the entire dataset'}
                 onClick={() => {
                   onApplyImport(preview.objects, preview.locations, 'replace');
                   setPreview(null);
                 }}
               >
-                Replace Entire Dataset
+                {canReplace ? 'Replace Entire Dataset' : 'Replace (Admin Only)'}
               </button>
             </div>
           </div>

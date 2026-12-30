@@ -21,12 +21,14 @@ import type { DatasetState } from '../../types/models';
 
 interface ExportAnalyticsPanelProps {
   dataset: DatasetState;
+  canManagePublishAndAnalytics?: boolean;
   onResetSample: () => void;
   onExported: (format: string) => void;
 }
 
 export function ExportAnalyticsPanel({
   dataset,
+  canManagePublishAndAnalytics = true,
   onResetSample,
   onExported,
 }: ExportAnalyticsPanelProps) {
@@ -119,6 +121,12 @@ export function ExportAnalyticsPanel({
             type="button"
             className="btn btn-primary"
             style={{ justifyContent: 'flex-start', padding: '12px 16px' }}
+            disabled={!canManagePublishAndAnalytics}
+            title={
+              canManagePublishAndAnalytics
+                ? 'Download dataset.json for GitHub Pages'
+                : 'Admin role required to export publishing bundle'
+            }
             onClick={() => {
               downloadProjectJson(dataset);
               onExported('project_json');
@@ -126,7 +134,11 @@ export function ExportAnalyticsPanel({
           >
             <FileJson size={16} />
             <div style={{ textAlign: 'left' }}>
-              <div>Download dataset.json (For GitHub Pages)</div>
+              <div>
+                {canManagePublishAndAnalytics
+                  ? 'Download dataset.json (For GitHub Pages)'
+                  : 'Publish dataset.json (Admin Only)'}
+              </div>
               <div style={{ fontSize: 11, opacity: 0.88 }}>
                 Commit to public/data/dataset.json to publish live
               </div>
@@ -138,9 +150,15 @@ export function ExportAnalyticsPanel({
           <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
             Last updated: <span className="font-mono">{dataset.updated_at.slice(0, 19).replace('T', ' ')}</span>
           </div>
-          <button type="button" className="btn btn-sm" onClick={onResetSample}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={!canManagePublishAndAnalytics}
+            title={canManagePublishAndAnalytics ? 'Restore sample dataset' : 'Admin role required'}
+            onClick={onResetSample}
+          >
             <RotateCcw size={13} />
-            <span>Reset to Sample Dataset</span>
+            <span>{canManagePublishAndAnalytics ? 'Reset to Sample Dataset' : 'Reset (Admin Only)'}</span>
           </button>
         </div>
       </div>
@@ -163,17 +181,23 @@ export function ExportAnalyticsPanel({
         <div className="form-grid-2">
           <div>
             <label htmlFor="ga4-measurement-id-input" className="field-label">
-              GA4 Measurement ID
+              GA4 Measurement ID {!canManagePublishAndAnalytics && '(Admin Only)'}
             </label>
             <div style={{ display: 'flex', gap: 8 }}>
               <input
                 id="ga4-measurement-id-input"
                 className="input font-mono"
                 placeholder="G-XXXXXXXXXX"
+                disabled={!canManagePublishAndAnalytics}
                 value={gaIdInput}
                 onChange={(e) => setGaIdInput(e.target.value)}
               />
-              <button type="button" className="btn btn-dark" onClick={handleSaveGaId}>
+              <button
+                type="button"
+                className="btn btn-dark"
+                disabled={!canManagePublishAndAnalytics}
+                onClick={handleSaveGaId}
+              >
                 Save ID
               </button>
             </div>

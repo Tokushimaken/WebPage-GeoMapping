@@ -12,6 +12,8 @@ A no-code Digital Humanities cartography and exhibition platform for capturing, 
   - Shareable filtered URLs (`?person=...&market=...`).
 - **Interoperability (Open GIS Standards)**:
   - 1-click export to **GeoJSON** (Points + Route LineStrings for **QGIS**, **Felt**, and **ArcGIS StoryMaps**), **UTF-8 CSV (with BOM for Excel)**, **Excel (`.xlsx`)**, and `dataset.json` for GitHub Pages publishing.
+- **User Accounts & Role-Based Access (`Viewer` / `Contributor` / `Admin`)**:
+  - Public **Viewer** read-only mode (Explore Map & Exhibition Stories), **Contributor** editing mode (add/edit objects & geo-points, merge CSV/Excel, geocoding, research notes), and **Admin** curatorial control (deletions, dataset replacement, Story Builder, GA4 & publishing, and User Accounts management).
 - **Google Analytics 4 (GA4) + GDPR Consent**:
   - Opt-in cookie consent banner; GA4 script loads only after explicit consent.
   - Activated custom events: `filter_applied`, `object_viewed`, `story_chapter_viewed`, and `data_exported`.

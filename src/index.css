@@ -1527,3 +1527,114 @@ button {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Account & Role Management UI (Phase 2a)
+   ========================================================================== */
+
+.header-account-btn {
+  padding-right: 8px;
+  gap: 7px;
+}
+
+.header-account-name {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-user-card {
+  padding: 10px 11px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border-subtle);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(27, 35, 42, 0.48);
+  backdrop-filter: blur(4px);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.modal-card {
+  width: min(540px, 100%);
+  max-height: calc(100vh - 36px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--bg-surface-soft);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface-soft);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.account-role-card {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-soft);
+  transition: all 0.15s ease;
+}
+
+.account-role-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.account-role-card.active {
+  border-color: var(--accent-primary);
+  background: #fffdfb;
+  box-shadow: var(--shadow-sm);
+}
+
+.account-role-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (max-width: 960px) {
+  .workspace-user-card {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .header-account-name {
+    display: none;
+  }
+}

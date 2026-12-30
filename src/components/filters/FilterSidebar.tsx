@@ -12,6 +12,7 @@ interface FilterSidebarProps {
   open: boolean;
   filters: FilterState;
   facets: ExtractedFacets;
+  canViewAnnotations?: boolean;
   onClose: () => void;
   onUpdateFilters: (patch: Partial<FilterState>, trackedAttr?: string, trackedVal?: string) => void;
   onResetFilters: () => void;
@@ -83,6 +84,7 @@ export function FilterSidebar({
   open,
   filters,
   facets,
+  canViewAnnotations = false,
   onClose,
   onUpdateFilters,
   onResetFilters,
@@ -164,21 +166,23 @@ export function FilterSidebar({
                 style={{ accentColor: 'var(--accent-primary)' }}
               />
             </label>
-            <label className="toggle-row">
-              <span>Show Research Annotations</span>
-              <input
-                type="checkbox"
-                checked={filters.showAnnotations}
-                onChange={(e) =>
-                  onUpdateFilters(
-                    { showAnnotations: e.target.checked },
-                    'show_annotations',
-                    String(e.target.checked),
-                  )
-                }
-                style={{ accentColor: 'var(--accent-teal)' }}
-              />
-            </label>
+            {canViewAnnotations && (
+              <label className="toggle-row">
+                <span>Show Research Annotations</span>
+                <input
+                  type="checkbox"
+                  checked={filters.showAnnotations}
+                  onChange={(e) =>
+                    onUpdateFilters(
+                      { showAnnotations: e.target.checked },
+                      'show_annotations',
+                      String(e.target.checked),
+                    )
+                  }
+                  style={{ accentColor: 'var(--accent-teal)' }}
+                />
+              </label>
+            )}
           </div>
         </div>
 

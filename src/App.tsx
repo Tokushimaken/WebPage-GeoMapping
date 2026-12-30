@@ -3,10 +3,12 @@ import {
   BookOpen,
   Compass,
   Download,
-  Globe,
+  Lock,
   Map as MapIcon,
   SlidersHorizontal,
+  UserCircle2,
 } from 'lucide-react';
+import { AccountModal } from './components/auth/AccountModal';
 import { ConsentBanner } from './components/common/ConsentBanner';
 import { ObjectDetailDrawer } from './components/details/ObjectDetailDrawer';
 import { FilterSidebar } from './components/filters/FilterSidebar';
@@ -17,8 +19,14 @@ import { StoriesView } from './components/stories/StoriesView';
 import { WorkspaceView, type WorkspaceTab } from './components/workspace/WorkspaceView';
 import { SAMPLE_DATASET } from './data/sampleDataset';
 import { analytics } from './services/analytics';
+import { authService } from './services/authService';
 import { dataRepository } from './services/dataRepository';
 import { downloadGeoJson } from './services/importExport';
+import {
+  getRolePermissions,
+  ROLE_META,
+  type UserAccount,
+} from './types/auth';
 import type {
   AnnotationRecord,
   AppViewMode,
@@ -41,6 +49,11 @@ import {
 
 export function App() {
   const [dataset, setDataset] = useState<DatasetState>(() => structuredClone(SAMPLE_DATASET));
+  const [currentUser, setCurrentUser] = useState<UserAccount>(() => authService.getCurrentUser());
+  const [accounts, setAccounts] = useState<UserAccount[]>(() => authService.getAccounts());
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [accountPrompt, setAccountPrompt] = useState<string | null>(null);
+
   const [viewMode, setViewMode] = useState<AppViewMode>('explore');
   const [workspaceInitialTab, setWorkspaceInitialTab] = useState<WorkspaceTab>('editor');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
@@ -55,11 +68,31 @@ export function App() {
   const [flyTarget, setFlyTarget] = useState<MapFlyTarget | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const permissions = useMemo(() => getRolePermissions(currentUser.role), [currentUser.role]);
+  const roleMeta = ROLE_META[currentUser.role];
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 3000);
+  }, []);
+
+  // Subscribe to AuthService account/session changes
+  useEffect(() => {
+    return authService.subscribe(() => {
+      const nextUser = authService.getCurrentUser();
+      setCurrentUser(nextUser);
+      setAccounts([...authService.getAccounts()]);
+
+      const nextPerms = getRolePermissions(nextUser.role);
+      if (!nextPerms.canAccessWorkspace) {
+        setViewMode((prev) => (prev === 'workspace' ? 'explore' : prev));
+      }
+      if (!nextPerms.canViewAnnotations) {
+        setFilters((prev) => (prev.showAnnotations ? { ...prev, showAnnotations: false } : prev));
+      }
+    });
   }, []);
 
   // Load persisted or published dataset on mount
@@ -107,6 +140,25 @@ export function App() {
   const selectedObjectLocations = useMemo(
     () => enrichedAll.filter((l) => l.object_id === selectedObjectId),
     [enrichedAll, selectedObjectId],
+  );
+
+  const openAccountModal = useCallback((prompt?: string) => {
+    setAccountPrompt(prompt ?? null);
+    setAccountModalOpen(true);
+  }, []);
+
+  const handleOpenWorkspace = useCallback(
+    (tab: WorkspaceTab = 'editor') => {
+      if (!permissions.canAccessWorkspace) {
+        openAccountModal(
+          'Sign in as Contributor or Admin to open the Research Workspace and edit geo-points.',
+        );
+        return;
+      }
+      setWorkspaceInitialTab(tab);
+      setViewMode('workspace');
+    },
+    [permissions.canAccessWorkspace, openAccountModal],
   );
 
   const handleUpdateFilters = useCallback(
@@ -184,12 +236,16 @@ export function App() {
     showToast('GeoJSON exported (ready for QGIS, Felt & ArcGIS)');
   };
 
-  // Workspace mutation handlers
+  // Workspace mutation handlers (enforcing RBAC)
   const handleApplyImport = (
     objects: ObjectRecord[],
     locations: LocationRecord[],
     mode: 'merge' | 'replace',
   ) => {
+    if (mode === 'replace' && !permissions.canImportReplace) {
+      showToast('Admin role required to replace the entire dataset');
+      return;
+    }
     let nextObjects: ObjectRecord[];
     let nextLocations: LocationRecord[];
 
@@ -217,6 +273,7 @@ export function App() {
   };
 
   const handleSaveObject = (obj: ObjectRecord) => {
+    if (!permissions.canEditObjectsAndLocations) return;
     const exists = dataset.objects.some((o) => o.object_id === obj.object_id);
     const objects = exists
       ? dataset.objects.map((o) => (o.object_id === obj.object_id ? obj : o))
@@ -226,16 +283,24 @@ export function App() {
   };
 
   const handleDeleteObject = (objectId: string) => {
+    if (!permissions.canDeleteObjectsAndLocations) {
+      showToast('Admin role required to delete objects');
+      return;
+    }
     persistDataset({
       ...dataset,
       objects: dataset.objects.filter((o) => o.object_id !== objectId),
       locations: dataset.locations.filter((l) => l.object_id !== objectId),
     });
-    if (selectedObjectId === objectId) setSelectedObjectId(null);
+    if (selectedObjectId === objectId) {
+      setSelectedObjectId(null);
+      setDrawerOpen(false);
+    }
     showToast(`Deleted object ${objectId}`);
   };
 
   const handleSaveLocation = (loc: LocationRecord) => {
+    if (!permissions.canEditObjectsAndLocations) return;
     const exists = dataset.locations.some((l) => l.location_id === loc.location_id);
     const locations = exists
       ? dataset.locations.map((l) => (l.location_id === loc.location_id ? loc : l))
@@ -245,6 +310,10 @@ export function App() {
   };
 
   const handleDeleteLocation = (locationId: string) => {
+    if (!permissions.canDeleteObjectsAndLocations) {
+      showToast('Admin role required to delete locations');
+      return;
+    }
     persistDataset({
       ...dataset,
       locations: dataset.locations.filter((l) => l.location_id !== locationId),
@@ -253,16 +322,23 @@ export function App() {
   };
 
   const handleUpdateLocations = (locations: LocationRecord[]) => {
+    if (!permissions.canRunGeocoding) return;
     persistDataset({ ...dataset, locations });
     showToast('Geocoded coordinates saved');
   };
 
   const handleAddAnnotation = (ann: AnnotationRecord) => {
+    if (!permissions.canAddAnnotations) return;
     persistDataset({ ...dataset, annotations: [ann, ...dataset.annotations] });
     showToast('Research note added');
   };
 
   const handleDeleteAnnotation = (id: string) => {
+    const target = dataset.annotations.find((a) => a.annotation_id === id);
+    if (!permissions.canDeleteAnyAnnotation && target?.author !== currentUser.name) {
+      showToast('Admin role required to delete notes by other researchers');
+      return;
+    }
     persistDataset({
       ...dataset,
       annotations: dataset.annotations.filter((a) => a.annotation_id !== id),
@@ -270,15 +346,21 @@ export function App() {
   };
 
   const handleUpdateStories = (stories: StoryRecord[]) => {
+    if (!permissions.canEditStories) return;
     persistDataset({ ...dataset, stories });
   };
 
   const handleResetSample = () => {
+    if (!permissions.canResetDataset) {
+      showToast('Admin role required to reset the dataset');
+      return;
+    }
     void dataRepository.reset().then((sample) => {
       setDataset(sample);
       setFilters(createDefaultFilters(sample));
       setSelectedObjectId(null);
       setSelectedLocationId(null);
+      setDrawerOpen(false);
       showToast('Restored curated sample dataset');
     });
   };
@@ -319,12 +401,18 @@ export function App() {
             id="nav-workspace-btn"
             type="button"
             className={`mode-nav-btn${viewMode === 'workspace' ? ' active' : ''}`}
-            onClick={() => {
-              setWorkspaceInitialTab('editor');
-              setViewMode('workspace');
-            }}
+            onClick={() => handleOpenWorkspace('editor')}
+            title={
+              permissions.canAccessWorkspace
+                ? 'Open No-Code Research Workspace'
+                : 'Sign in as Contributor or Admin to open Research Workspace'
+            }
           >
-            <SlidersHorizontal size={15} />
+            {permissions.canAccessWorkspace ? (
+              <SlidersHorizontal size={15} />
+            ) : (
+              <Lock size={14} style={{ opacity: 0.7 }} />
+            )}
             <span>Research Workspace</span>
           </button>
         </nav>
@@ -340,18 +428,24 @@ export function App() {
             <Download size={14} />
             <span>GeoJSON</span>
           </button>
+
           <button
-            id="header-ga4-btn"
+            id="header-account-btn"
             type="button"
-            className="btn btn-sm btn-ghost"
-            onClick={() => {
-              setWorkspaceInitialTab('export');
-              setViewMode('workspace');
-            }}
-            title="Analytics & Publishing Settings"
+            className="btn btn-sm header-account-btn"
+            onClick={() => openAccountModal()}
+            title="Switch user account or role (Viewer / Contributor / Admin)"
           >
-            <Globe size={14} />
-            <span>GA4 &amp; Publish</span>
+            <UserCircle2 size={15} />
+            <span className="header-account-name">
+              {currentUser.name.replace(/^(Dr\.|Prof\.|Mag\.)\s+/i, '').split(' ')[0]}
+            </span>
+            <span
+              className="pill"
+              style={{ background: roleMeta.badgeBg, color: roleMeta.color }}
+            >
+              {roleMeta.shortLabel}
+            </span>
           </button>
         </div>
       </header>
@@ -376,6 +470,7 @@ export function App() {
               open={sidebarOpen}
               filters={filters}
               facets={facets}
+              canViewAnnotations={permissions.canViewAnnotations}
               onClose={() => setSidebarOpen(false)}
               onUpdateFilters={handleUpdateFilters}
               onResetFilters={handleResetFilters}
@@ -386,7 +481,7 @@ export function App() {
                 locations={filteredLocations}
                 annotations={dataset.annotations}
                 showRoutes={filters.showRoutes}
-                showAnnotations={filters.showAnnotations}
+                showAnnotations={permissions.canViewAnnotations && filters.showAnnotations}
                 colorBy={filters.colorBy}
                 selectedObjectId={selectedObjectId}
                 selectedLocationId={selectedLocationId}
@@ -410,7 +505,7 @@ export function App() {
               <ObjectDetailDrawer
                 object={drawerOpen ? selectedObject : null}
                 objectLocations={selectedObjectLocations}
-                annotations={dataset.annotations}
+                annotations={permissions.canViewAnnotations ? dataset.annotations : []}
                 activeLocationId={selectedLocationId}
                 onSelectStop={handleSelectLocation}
                 onClose={() => {
@@ -439,11 +534,16 @@ export function App() {
         />
       )}
 
-      {viewMode === 'workspace' && (
+      {viewMode === 'workspace' && permissions.canAccessWorkspace && (
         <WorkspaceView
-          key={workspaceInitialTab}
+          key={`${workspaceInitialTab}-${currentUser.role}`}
           dataset={dataset}
+          currentUser={currentUser}
+          accounts={accounts}
+          permissions={permissions}
           initialTab={workspaceInitialTab}
+          onNotify={showToast}
+          onOpenAccountModal={openAccountModal}
           onApplyImport={handleApplyImport}
           onUpdateLocations={handleUpdateLocations}
           onSaveObject={handleSaveObject}
@@ -464,6 +564,24 @@ export function App() {
           }}
         />
       )}
+
+      <AccountModal
+        open={accountModalOpen}
+        currentUser={currentUser}
+        accounts={accounts}
+        promptMessage={accountPrompt}
+        onClose={() => {
+          setAccountModalOpen(false);
+          setAccountPrompt(null);
+        }}
+        onSignedIn={(user) => {
+          const meta = ROLE_META[user.role];
+          showToast(`Signed in as ${user.name} (${meta.shortLabel})`);
+          if (accountPrompt && getRolePermissions(user.role).canAccessWorkspace) {
+            setViewMode('workspace');
+          }
+        }}
+      />
 
       <ConsentBanner />
 
