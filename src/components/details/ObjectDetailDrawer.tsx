@@ -18,12 +18,15 @@ import {
   type EnrichedLocation,
   type ObjectRecord,
 } from '../../types/models';
+import { getObjectGalleryImages, getVisibilitySummary } from '../../utils/media';
+import { ImageGallery } from './ImageGallery';
 
 interface ObjectDetailDrawerProps {
   object: ObjectRecord | null;
   objectLocations: EnrichedLocation[];
   annotations: AnnotationRecord[];
   activeLocationId: string | null;
+  showVisibilityBadge?: boolean;
   onSelectStop: (loc: EnrichedLocation) => void;
   onClose: () => void;
 }
@@ -33,6 +36,7 @@ export function ObjectDetailDrawer({
   objectLocations,
   annotations,
   activeLocationId,
+  showVisibilityBadge = false,
   onSelectStop,
   onClose,
 }: ObjectDetailDrawerProps) {
@@ -41,11 +45,13 @@ export function ObjectDetailDrawer({
   const sortedStops = [...objectLocations].sort((a, b) => a.sequence_order - b.sequence_order);
   const customEntries = Object.entries(object.custom_attributes ?? {}).filter(([, v]) => Boolean(v));
   const linkedAnnotations = annotations.filter((a) => a.object_id === object.object_id);
+  const galleryImages = getObjectGalleryImages(object);
+  const visSummary = getVisibilitySummary(object.visible_roles);
 
   return (
     <aside className="detail-drawer" aria-label="Object Biography Details">
       <div className="detail-drawer-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
           <span
             className="pill font-mono"
             style={{ background: 'var(--bg-ink-panel)', color: 'var(--ink-inverse)' }}
@@ -55,6 +61,11 @@ export function ObjectDetailDrawer({
           <span style={{ fontSize: 12.5, color: 'var(--ink-secondary)', fontWeight: 500 }}>
             Object Biography
           </span>
+          {showVisibilityBadge && (
+            <span className="pill" style={{ background: visSummary.bg, color: visSummary.color }}>
+              {visSummary.label}
+            </span>
+          )}
         </div>
         <button
           id="close-detail-drawer-btn"
@@ -68,14 +79,7 @@ export function ObjectDetailDrawer({
       </div>
 
       <div className="detail-drawer-body">
-        {object.image_url && (
-          <div className="detail-hero-wrap">
-            <img src={object.image_url} alt={object.title} className="detail-hero-img" />
-            {object.image_attribution && (
-              <div className="detail-attribution">{object.image_attribution}</div>
-            )}
-          </div>
-        )}
+        <ImageGallery images={galleryImages} title={object.title} />
 
         <div className="detail-content">
           <h2 className="detail-title">{object.title}</h2>

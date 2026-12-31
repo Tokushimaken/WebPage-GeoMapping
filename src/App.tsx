@@ -3,7 +3,6 @@ import {
   BookOpen,
   Compass,
   Download,
-  Lock,
   Map as MapIcon,
   SlidersHorizontal,
   UserCircle2,
@@ -46,6 +45,7 @@ import {
   filterLocations,
   getYearBounds,
 } from './utils/geo';
+import { isVisibleForRole } from './utils/media';
 
 export function App() {
   const [dataset, setDataset] = useState<DatasetState>(() => structuredClone(SAMPLE_DATASET));
@@ -77,6 +77,41 @@ export function App() {
       setToast((prev) => (prev === msg ? null : prev));
     }, 3000);
   }, []);
+
+  // Role-filtered view of objects, locations, annotations, and stories
+  const roleDataset: DatasetState = useMemo(() => {
+    const visibleObjects = dataset.objects.filter((o) =>
+      isVisibleForRole(o.visible_roles, currentUser.role),
+    );
+    const visibleObjIds = new Set(visibleObjects.map((o) => o.object_id));
+    const visibleLocations = dataset.locations.filter((l) => visibleObjIds.has(l.object_id));
+    const visibleStories = dataset.stories.filter((s) =>
+      isVisibleForRole(s.visible_roles, currentUser.role),
+    );
+    const visibleAnnotations = permissions.canViewAnnotations
+      ? dataset.annotations.filter((a) => !a.object_id || visibleObjIds.has(a.object_id))
+      : [];
+
+    return {
+      ...dataset,
+      objects: visibleObjects,
+      locations: visibleLocations,
+      stories: visibleStories,
+      annotations: visibleAnnotations,
+    };
+  }, [dataset, currentUser.role, permissions.canViewAnnotations]);
+
+  // Clear selected object if switching to a role that cannot view it
+  useEffect(() => {
+    if (
+      selectedObjectId &&
+      !roleDataset.objects.some((o) => o.object_id === selectedObjectId)
+    ) {
+      setSelectedObjectId(null);
+      setSelectedLocationId(null);
+      setDrawerOpen(false);
+    }
+  }, [roleDataset.objects, selectedObjectId]);
 
   // Subscribe to AuthService account/session changes
   useEffect(() => {
@@ -114,12 +149,12 @@ export function App() {
     void dataRepository.save(next);
   }, []);
 
-  const enrichedAll = useMemo(() => enrichLocations(dataset), [dataset]);
-  const facets = useMemo(() => extractFacets(enrichedAll), [enrichedAll]);
-  const [yearMinBound, yearMaxBound] = useMemo(() => getYearBounds(dataset), [dataset]);
+  const enrichedVisible = useMemo(() => enrichLocations(roleDataset), [roleDataset]);
+  const facets = useMemo(() => extractFacets(enrichedVisible), [enrichedVisible]);
+  const [yearMinBound, yearMaxBound] = useMemo(() => getYearBounds(roleDataset), [roleDataset]);
   const filteredLocations = useMemo(
-    () => filterLocations(enrichedAll, filters),
-    [enrichedAll, filters],
+    () => filterLocations(enrichedVisible, filters),
+    [enrichedVisible, filters],
   );
 
   const filteredObjectCount = useMemo(
@@ -128,18 +163,18 @@ export function App() {
   );
 
   const totalGeocodedCount = useMemo(
-    () => enrichedAll.filter((l) => l.latitude !== null && l.longitude !== null).length,
-    [enrichedAll],
+    () => enrichedVisible.filter((l) => l.latitude !== null && l.longitude !== null).length,
+    [enrichedVisible],
   );
 
   const selectedObject = useMemo(
-    () => dataset.objects.find((o) => o.object_id === selectedObjectId) ?? null,
-    [dataset.objects, selectedObjectId],
+    () => roleDataset.objects.find((o) => o.object_id === selectedObjectId) ?? null,
+    [roleDataset.objects, selectedObjectId],
   );
 
   const selectedObjectLocations = useMemo(
-    () => enrichedAll.filter((l) => l.object_id === selectedObjectId),
-    [enrichedAll, selectedObjectId],
+    () => enrichedVisible.filter((l) => l.object_id === selectedObjectId),
+    [enrichedVisible, selectedObjectId],
   );
 
   const openAccountModal = useCallback((prompt?: string) => {
@@ -175,9 +210,9 @@ export function App() {
   );
 
   const handleResetFilters = useCallback(() => {
-    setFilters(createDefaultFilters(dataset));
+    setFilters(createDefaultFilters(roleDataset));
     analytics.trackEvent('filter_applied', { attribute: 'reset', value: 'all' });
-  }, [dataset]);
+  }, [roleDataset]);
 
   const handleSelectLocation = useCallback((loc: EnrichedLocation) => {
     setSelectedObjectId(loc.object_id);
@@ -203,22 +238,26 @@ export function App() {
 
   const handleInspectObjectFromStory = useCallback(
     (objectId: string) => {
-      const firstLoc = enrichedAll.find((l) => l.object_id === objectId);
+      const firstLoc = enrichedVisible.find((l) => l.object_id === objectId);
       setViewMode('explore');
+      if (!firstLoc) {
+        showToast('This object is restricted to Researcher / Admin roles');
+        return;
+      }
       setSelectedObjectId(objectId);
       setDrawerOpen(true);
-      if (firstLoc && firstLoc.latitude !== null && firstLoc.longitude !== null) {
+      if (firstLoc.latitude !== null && firstLoc.longitude !== null) {
         setSelectedLocationId(firstLoc.location_id);
         setFlyTarget({ lat: firstLoc.latitude, lng: firstLoc.longitude, zoom: 5.5, ts: Date.now() });
       }
-      const obj = dataset.objects.find((o) => o.object_id === objectId);
+      const obj = roleDataset.objects.find((o) => o.object_id === objectId);
       analytics.trackEvent('object_viewed', {
         object_id: objectId,
         title: obj?.title ?? objectId,
         source: 'story',
       });
     },
-    [dataset.objects, enrichedAll],
+    [roleDataset.objects, enrichedVisible, showToast],
   );
 
   const handleShareFilteredView = useCallback(() => {
@@ -231,8 +270,11 @@ export function App() {
   }, [filters, showToast]);
 
   const handleQuickExportGeoJson = () => {
-    downloadGeoJson(dataset);
-    analytics.trackEvent('data_exported', { format: 'geojson', location_count: dataset.locations.length });
+    downloadGeoJson(roleDataset);
+    analytics.trackEvent('data_exported', {
+      format: 'geojson',
+      location_count: roleDataset.locations.length,
+    });
     showToast('GeoJSON exported (ready for QGIS, Felt & ArcGIS)');
   };
 
@@ -323,7 +365,9 @@ export function App() {
 
   const handleUpdateLocations = (locations: LocationRecord[]) => {
     if (!permissions.canRunGeocoding) return;
-    persistDataset({ ...dataset, locations });
+    const updatedMap = new Map(locations.map((l) => [l.location_id, l]));
+    const merged = dataset.locations.map((l) => updatedMap.get(l.location_id) ?? l);
+    persistDataset({ ...dataset, locations: merged });
     showToast('Geocoded coordinates saved');
   };
 
@@ -397,37 +441,33 @@ export function App() {
             <BookOpen size={15} />
             <span>Exhibition Stories</span>
           </button>
-          <button
-            id="nav-workspace-btn"
-            type="button"
-            className={`mode-nav-btn${viewMode === 'workspace' ? ' active' : ''}`}
-            onClick={() => handleOpenWorkspace('editor')}
-            title={
-              permissions.canAccessWorkspace
-                ? 'Open No-Code Research Workspace'
-                : 'Sign in as Contributor or Admin to open Research Workspace'
-            }
-          >
-            {permissions.canAccessWorkspace ? (
+          {permissions.canAccessWorkspace && (
+            <button
+              id="nav-workspace-btn"
+              type="button"
+              className={`mode-nav-btn${viewMode === 'workspace' ? ' active' : ''}`}
+              onClick={() => handleOpenWorkspace('editor')}
+              title="Open No-Code Research Workspace"
+            >
               <SlidersHorizontal size={15} />
-            ) : (
-              <Lock size={14} style={{ opacity: 0.7 }} />
-            )}
-            <span>Research Workspace</span>
-          </button>
+              <span>Research Workspace</span>
+            </button>
+          )}
         </nav>
 
         <div className="header-actions">
-          <button
-            id="header-export-geojson-btn"
-            type="button"
-            className="btn btn-sm"
-            onClick={handleQuickExportGeoJson}
-            title="Export GeoJSON for QGIS, Felt, or ArcGIS"
-          >
-            <Download size={14} />
-            <span>GeoJSON</span>
-          </button>
+          {permissions.canAccessWorkspace && (
+            <button
+              id="header-export-geojson-btn"
+              type="button"
+              className="btn btn-sm"
+              onClick={handleQuickExportGeoJson}
+              title="Export GeoJSON for QGIS, Felt, or ArcGIS"
+            >
+              <Download size={14} />
+              <span>GeoJSON</span>
+            </button>
+          )}
 
           <button
             id="header-account-btn"
@@ -479,7 +519,7 @@ export function App() {
             <div style={{ flex: 1, position: 'relative', minWidth: 0, height: '100%' }}>
               <MapCanvas
                 locations={filteredLocations}
-                annotations={dataset.annotations}
+                annotations={roleDataset.annotations}
                 showRoutes={filters.showRoutes}
                 showAnnotations={permissions.canViewAnnotations && filters.showAnnotations}
                 colorBy={filters.colorBy}
@@ -505,8 +545,9 @@ export function App() {
               <ObjectDetailDrawer
                 object={drawerOpen ? selectedObject : null}
                 objectLocations={selectedObjectLocations}
-                annotations={permissions.canViewAnnotations ? dataset.annotations : []}
+                annotations={roleDataset.annotations}
                 activeLocationId={selectedLocationId}
+                showVisibilityBadge={permissions.canAccessWorkspace}
                 onSelectStop={handleSelectLocation}
                 onClose={() => {
                   setDrawerOpen(false);
@@ -521,8 +562,8 @@ export function App() {
 
       {viewMode === 'stories' && (
         <StoriesView
-          stories={dataset.stories}
-          enrichedLocations={enrichedAll}
+          stories={roleDataset.stories}
+          enrichedLocations={enrichedVisible}
           onChapterViewed={(storyId, chapterIndex, heading) =>
             analytics.trackEvent('story_chapter_viewed', {
               story_id: storyId,
@@ -537,7 +578,7 @@ export function App() {
       {viewMode === 'workspace' && permissions.canAccessWorkspace && (
         <WorkspaceView
           key={`${workspaceInitialTab}-${currentUser.role}`}
-          dataset={dataset}
+          dataset={roleDataset}
           currentUser={currentUser}
           accounts={accounts}
           permissions={permissions}
@@ -557,8 +598,8 @@ export function App() {
           onExported={(format) => {
             analytics.trackEvent('data_exported', {
               format,
-              object_count: dataset.objects.length,
-              location_count: dataset.locations.length,
+              object_count: roleDataset.objects.length,
+              location_count: roleDataset.locations.length,
             });
             showToast(`Exported dataset as ${format.toUpperCase()}`);
           }}

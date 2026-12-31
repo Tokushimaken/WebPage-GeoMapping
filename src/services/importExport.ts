@@ -47,6 +47,7 @@ const STANDARD_KEYS = new Set([
   'related_person',
   'related_market',
   'notes',
+  'visible_roles',
 ]);
 
 function normalizeLocationType(raw?: string): LocationType {
@@ -147,6 +148,12 @@ function parseRowRecords(
     if (!objectMap.has(objectId)) {
       const yearNum = parseOptionalNumber(row.creation_year_num);
       const yearDisplay = row.creation_year_display || (yearNum !== null ? String(yearNum) : 'Unknown');
+      const parsedRoles = (row.visible_roles || '')
+        .split(/[;,]/)
+        .map((r) => r.trim().toLowerCase())
+        .filter((r): r is 'viewer' | 'contributor' | 'admin' =>
+          r === 'viewer' || r === 'contributor' || r === 'admin',
+        );
       objectMap.set(objectId, {
         object_id: objectId,
         title: row.title || `Object ${objectId}`,
@@ -159,6 +166,10 @@ function parseRowRecords(
         description: row.description || '',
         image_url: row.image_url || '',
         image_attribution: row.image_attribution || undefined,
+        images: row.image_url
+          ? [{ id: `${objectId}-img-1`, url: row.image_url, attribution: row.image_attribution || undefined }]
+          : [],
+        visible_roles: parsedRoles.length > 0 ? parsedRoles : ['viewer', 'contributor', 'admin'],
         pdf_url: row.pdf_url || undefined,
         audio_url: row.audio_url || undefined,
         video_url: row.video_url || undefined,
@@ -471,6 +482,7 @@ export function buildFlatCsvRows(dataset: DatasetState): Record<string, string |
       related_person: loc.related_person ?? '',
       related_market: loc.related_market ?? '',
       notes: loc.notes ?? '',
+      visible_roles: (obj?.visible_roles ?? ['viewer', 'contributor', 'admin']).join(';'),
     };
     for (const k of customKeys) {
       row[k] = obj?.custom_attributes?.[k] ?? '';

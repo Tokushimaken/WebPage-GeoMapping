@@ -1,13 +1,15 @@
 import edoLacquerImg from '../assets/images/edo-lacquer-inro.jpg?inline';
 import goryeoCeladonImg from '../assets/images/goryeo-celadon-vase.jpg?inline';
 import hallstattSitulaImg from '../assets/images/hallstatt-bronze-situla.jpg?inline';
+import hallstattSitulaDetailImg from '../assets/images/hallstatt-situla-detail.jpg?inline';
 import joseonMoonJarImg from '../assets/images/joseon-moon-jar.jpg?inline';
+import joseonMoonJarDetailImg from '../assets/images/joseon-moon-jar-detail.jpg?inline';
 import samarkandManuscriptImg from '../assets/images/samarkand-manuscript.jpg?inline';
 import type { DatasetState } from '../types/models';
 
 export const SAMPLE_DATASET: DatasetState = {
-  version: '1.0.0',
-  updated_at: '2026-12-30T09:00:00Z',
+  version: '1.1.0',
+  updated_at: '2026-12-31T12:00:00Z',
   objects: [
     {
       object_id: 'DOB-0001',
@@ -22,6 +24,21 @@ export const SAMPLE_DATASET: DatasetState = {
         'A monumental wheel-thrown white porcelain vessel formed by joining two separately potted hemispheres. Subtle milky-white iron-free glaze exhibits natural firing asymmetry and fine craquelure. Documented in late 19th-century diplomatic exchange inventories between Korea and the Austro-Hungarian Empire.',
       image_url: joseonMoonJarImg,
       image_attribution: 'Digital Object Biography Curatorial Archive (CC BY 4.0)',
+      images: [
+        {
+          id: 'img-dob1-1',
+          url: joseonMoonJarImg,
+          caption: 'Full vessel elevation on stone gallery plinth',
+          attribution: 'Digital Object Biography Curatorial Archive (CC BY 4.0)',
+        },
+        {
+          id: 'img-dob1-2',
+          url: joseonMoonJarDetailImg,
+          caption: 'Conservation macro: equatorial joining seam & natural glaze craquelure',
+          attribution: 'Conservation Photography Lab, Vienna (CC BY 4.0)',
+        },
+      ],
+      visible_roles: ['viewer', 'contributor', 'admin'],
       pdf_url: 'https://www.unesco.org/en/memory-world',
       audio_url: '',
       video_url: '',
@@ -41,9 +58,18 @@ export const SAMPLE_DATASET: DatasetState = {
       creator_or_culture: 'Goryeo Dynasty (Korea)',
       current_owner: 'Museum für Ostasiatische Kunst Köln',
       description:
-        'High-shouldered plum blossom vase (maebyeong) featuring translucent jade-green celadon glaze over black-and-white inlaid cranes and clouds (sanggam technique). Excavated near Gangjin kilns and traded via East Asian port networks before entering European collections in Cologne.',
+        'High-shouldered plum blossom vase (maebyeong) featuring translucent jade-green celadon glaze over black-and-white inlaid cranes and clouds (sanggam technique). Excavated near Gangjin kilns and traded via East Asian port networks before entering European collections in Cologne. Currently restricted to Contributor & Admin roles while provenance transit records are under verification.',
       image_url: goryeoCeladonImg,
       image_attribution: 'Digital Object Biography Curatorial Archive (CC BY 4.0)',
+      images: [
+        {
+          id: 'img-dob2-1',
+          url: goryeoCeladonImg,
+          caption: 'Front view showing sanggam inlaid cranes & cloud medallions',
+          attribution: 'Digital Object Biography Curatorial Archive (CC BY 4.0)',
+        },
+      ],
+      visible_roles: ['contributor', 'admin'],
       pdf_url: 'https://museum-fuer-ostasiatische-kunst.de/',
       audio_url: '',
       video_url: '',
@@ -66,6 +92,21 @@ export const SAMPLE_DATASET: DatasetState = {
         'Riveted sheet-bronze ceremonial vessel with twisted handle and repoussé geometric friezes. Unearthed in the high-altitude Hallstatt salt-mining necropolis (Salzkammergut, Austria), demonstrating trans-Alpine metallurgical exchange between Central Europe and Northern Italy.',
       image_url: hallstattSitulaImg,
       image_attribution: 'Digital Object Biography Curatorial Archive (CC BY 4.0)',
+      images: [
+        {
+          id: 'img-dob3-1',
+          url: hallstattSitulaImg,
+          caption: 'Complete hammered sheet-bronze situla with twisted handle',
+          attribution: 'Digital Object Biography Curatorial Archive (CC BY 4.0)',
+        },
+        {
+          id: 'img-dob3-2',
+          url: hallstattSitulaDetailImg,
+          caption: 'Close-up: riveted vertical seam & embossed repoussé geometric bands',
+          attribution: 'Prehistoric Metallurgy Documentation Archive (CC BY 4.0)',
+        },
+      ],
+      visible_roles: ['viewer', 'contributor', 'admin'],
       pdf_url: 'https://www.nhm-wien.ac.at/',
       audio_url: '',
       video_url: '',
@@ -88,6 +129,15 @@ export const SAMPLE_DATASET: DatasetState = {
         'Astronomical codex produced within the circle of Ulugh Beg’s observatory in Samarkand. Illustrated with lapis lazuli and gold-leaf stereographic astrolabe projections. Traveled westward through Ottoman book markets and Venetian diplomatic libraries before reaching Vienna.',
       image_url: samarkandManuscriptImg,
       image_attribution: 'Digital Object Biography Curatorial Archive (CC BY 4.0)',
+      images: [
+        {
+          id: 'img-dob4-1',
+          url: samarkandManuscriptImg,
+          caption: 'Illuminated bifolio displaying stereographic astrolabe diagrams',
+          attribution: 'Digital Object Biography Curatorial Archive (CC BY 4.0)',
+        },
+      ],
+      visible_roles: ['viewer', 'contributor', 'admin'],
       pdf_url: 'https://www.onb.ac.at/',
       audio_url: '',
       video_url: '',
@@ -110,6 +160,15 @@ export const SAMPLE_DATASET: DatasetState = {
         'Five-case medicine container crafted in black urushi lacquer with sprinkled gold and red-copper maki-e autumn river motifs, paired with a carved boxwood maple-leaf netsuke and coral ojime bead. Acquired during the 19th-century Japonisme collecting boom.',
       image_url: edoLacquerImg,
       image_attribution: 'Digital Object Biography Curatorial Archive (CC BY 4.0)',
+      images: [
+        {
+          id: 'img-dob5-1',
+          url: edoLacquerImg,
+          caption: 'Five-case maki-e lacquer inrō with carved maple netsuke and ojime',
+          attribution: 'Digital Object Biography Curatorial Archive (CC BY 4.0)',
+        },
+      ],
+      visible_roles: ['viewer', 'contributor', 'admin'],
       pdf_url: 'https://www.smb.museum/',
       audio_url: '',
       video_url: '',

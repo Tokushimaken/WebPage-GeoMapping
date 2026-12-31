@@ -1,3 +1,5 @@
+import type { UserRole } from './auth';
+
 export type LocationType =
   | 'discovery'
   | 'creation'
@@ -15,6 +17,13 @@ export type AppViewMode = 'explore' | 'stories' | 'workspace';
 
 export type StoryMode = 'sidecar' | 'map_tour';
 
+export interface ObjectImage {
+  id: string;
+  url: string;
+  caption?: string;
+  attribution?: string;
+}
+
 export interface ObjectRecord {
   object_id: string;
   title: string;
@@ -27,9 +36,13 @@ export interface ObjectRecord {
   description: string;
   image_url: string;
   image_attribution?: string;
+  /** Multiple gallery images (first image mirrors image_url for full backward compatibility) */
+  images?: ObjectImage[];
   pdf_url?: string;
   audio_url?: string;
   video_url?: string;
+  /** Roles allowed to view this object (defaults to all roles if omitted) */
+  visible_roles?: UserRole[];
   /** Flexible user-maintainable key/value attributes that automatically become filterable */
   custom_attributes: Record<string, string>;
 }
@@ -96,6 +109,8 @@ export interface StoryRecord {
   subtitle: string;
   author: string;
   mode: StoryMode;
+  /** Roles allowed to view this story (defaults to all roles if omitted) */
+  visible_roles?: UserRole[];
   chapters: StoryChapter[];
 }
 

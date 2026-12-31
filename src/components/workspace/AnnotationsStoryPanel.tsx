@@ -304,7 +304,7 @@ export function StoryBuilderPanel({ dataset, onUpdateStories }: StoryBuilderPane
               </div>
             </div>
 
-            <div className="form-grid-2" style={{ marginTop: 12 }}>
+            <div className="form-grid-3" style={{ marginTop: 12 }}>
               <div>
                 <label className="field-label">Story Title</label>
                 <input
@@ -320,6 +320,35 @@ export function StoryBuilderPanel({ dataset, onUpdateStories }: StoryBuilderPane
                   value={activeStory.subtitle}
                   onChange={(e) => updateStory({ ...activeStory, subtitle: e.target.value })}
                 />
+              </div>
+              <div>
+                <label className="field-label">Story Role Visibility</label>
+                <select
+                  className="select"
+                  value={
+                    !activeStory.visible_roles || activeStory.visible_roles.includes('viewer')
+                      ? 'all'
+                      : activeStory.visible_roles.includes('contributor')
+                        ? 'researchers'
+                        : 'admin'
+                  }
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    updateStory({
+                      ...activeStory,
+                      visible_roles:
+                        v === 'all'
+                          ? ['viewer', 'contributor', 'admin']
+                          : v === 'researchers'
+                            ? ['contributor', 'admin']
+                            : ['admin'],
+                    });
+                  }}
+                >
+                  <option value="all">Public (All Roles)</option>
+                  <option value="researchers">Contributors &amp; Admin Only</option>
+                  <option value="admin">Admin Only</option>
+                </select>
               </div>
             </div>
           </div>

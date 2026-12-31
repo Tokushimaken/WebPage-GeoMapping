@@ -1,7 +1,7 @@
 import { SAMPLE_DATASET } from '../data/sampleDataset';
 import type { DatasetState } from '../types/models';
 
-const STORAGE_KEY = 'dob_geomapping_dataset_v3';
+const STORAGE_KEY = 'dob_geomapping_dataset_v4';
 
 /**
  * DataRepository abstracts persistence so Phase 1 (GitHub Pages static JSON + LocalStorage)

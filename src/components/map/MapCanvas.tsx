@@ -331,12 +331,23 @@ export function MapCanvas({
             ? 'Permanent Exhibition'
             : [loc.date_start, loc.date_end].filter(Boolean).join(' → ');
 
+          const photoList = loc.object.images?.filter((im) => Boolean(im.url)) ?? [];
+          const coverUrl = photoList[0]?.url || loc.object.image_url;
+          const photoCount = photoList.length > 0 ? photoList.length : coverUrl ? 1 : 0;
+
           const popupEl = document.createElement('div');
           popupEl.innerHTML = `
             <div>
               ${
-                loc.object.image_url
-                  ? `<img class="popup-card-img" src="${escapeHtml(loc.object.image_url)}" alt="${escapeHtml(loc.object.title)}" />`
+                coverUrl
+                  ? `<div style="position:relative;">
+                      <img class="popup-card-img" src="${escapeHtml(coverUrl)}" alt="${escapeHtml(loc.object.title)}" />
+                      ${
+                        photoCount > 1
+                          ? `<span class="font-mono" style="position:absolute;bottom:6px;left:8px;background:rgba(27,35,42,0.82);color:#fff;font-size:10.5px;padding:2px 7px;border-radius:99px;">${photoCount} photos</span>`
+                          : ''
+                      }
+                    </div>`
                   : ''
               }
               <div class="popup-card-body">

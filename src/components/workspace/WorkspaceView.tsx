@@ -4,7 +4,6 @@ import {
   BookOpen,
   Compass,
   Edit3,
-  Lock,
   MessageSquare,
   Shield,
   Upload,
@@ -163,21 +162,17 @@ export function WorkspaceView({
           <span>Research Notes ({dataset.annotations.length})</span>
         </button>
 
-        <button
-          id="ws-tab-stories"
-          type="button"
-          className={`workspace-tab-btn${tab === 'stories' ? ' active' : ''}`}
-          onClick={() => {
-            if (!permissions.canEditStories) {
-              onOpenAccountModal('Admin role is required to edit Exhibition Stories.');
-              return;
-            }
-            setTab('stories');
-          }}
-        >
-          {permissions.canEditStories ? <BookOpen size={15} /> : <Lock size={14} />}
-          <span>Story Builder ({dataset.stories.length})</span>
-        </button>
+        {permissions.canEditStories && (
+          <button
+            id="ws-tab-stories"
+            type="button"
+            className={`workspace-tab-btn${tab === 'stories' ? ' active' : ''}`}
+            onClick={() => setTab('stories')}
+          >
+            <BookOpen size={15} />
+            <span>Story Builder ({dataset.stories.length})</span>
+          </button>
+        )}
 
         <button
           id="ws-tab-export"
@@ -189,25 +184,23 @@ export function WorkspaceView({
           <span>Export, Publish &amp; GA4</span>
         </button>
 
-        <div className="workspace-nav-title" style={{ marginTop: 10 }}>
-          Administration
-        </div>
+        {permissions.canManageAccounts && (
+          <>
+            <div className="workspace-nav-title" style={{ marginTop: 10 }}>
+              Administration
+            </div>
 
-        <button
-          id="ws-tab-accounts"
-          type="button"
-          className={`workspace-tab-btn${tab === 'accounts' ? ' active' : ''}`}
-          onClick={() => {
-            if (!permissions.canManageAccounts) {
-              onOpenAccountModal('Admin role is required to manage User Accounts & Roles.');
-              return;
-            }
-            setTab('accounts');
-          }}
-        >
-          {permissions.canManageAccounts ? <Shield size={15} /> : <Lock size={14} />}
-          <span>Accounts &amp; Roles ({accounts.length})</span>
-        </button>
+            <button
+              id="ws-tab-accounts"
+              type="button"
+              className={`workspace-tab-btn${tab === 'accounts' ? ' active' : ''}`}
+              onClick={() => setTab('accounts')}
+            >
+              <Shield size={15} />
+              <span>Accounts &amp; Roles ({accounts.length})</span>
+            </button>
+          </>
+        )}
       </nav>
 
       <main className="workspace-main">
